@@ -1,12 +1,33 @@
 {
-  "setup": ["dotnet restore", "npm --prefix web ci"],
+  "setup": [
+    "dotnet restore",
+    "npm --prefix web ci"
+  ],
   "gates": [
-    { "name": "api-format", "cmd": "dotnet format --verify-no-changes --no-restore" },
-    { "name": "api-build", "cmd": "dotnet build --no-restore -warnaserror" },
-    { "name": "api-test", "cmd": "dotnet test --no-build" },
-    { "name": "web-lint", "cmd": "npm --prefix web run lint" },
-    { "name": "web-build", "cmd": "npm --prefix web run build" },
-    { "name": "web-test", "cmd": "npm --prefix web run test:ci" }
+    {
+      "name": "api-format",
+      "cmd": "dotnet format --verify-no-changes --no-restore"
+    },
+    {
+      "name": "api-build",
+      "cmd": "dotnet build --no-restore -warnaserror"
+    },
+    {
+      "name": "api-test",
+      "cmd": "dotnet test --no-build"
+    },
+    {
+      "name": "web-lint",
+      "cmd": "npm --prefix web run lint"
+    },
+    {
+      "name": "web-build",
+      "cmd": "npm --prefix web run build"
+    },
+    {
+      "name": "web-test",
+      "cmd": "npm --prefix web run test:ci"
+    }
   ],
   "allowedBash": [
     "dotnet build *",
@@ -18,6 +39,33 @@
     "git status",
     "git log *"
   ],
-  "testPathPatterns": ["tests/**", "**/*Tests.cs", "**/*.spec.ts"],
-  "protectedPaths": [".github/**", "nuget.config", "web/package.json", "web/package-lock.json", "**/*.csproj"]
+  "testPathPatterns": [
+    "tests/**",
+    "**/*Tests.cs",
+    "**/*.spec.ts"
+  ],
+  "protectedPaths": [
+    ".github/**",
+    "nuget.config",
+    "web/package.json",
+    "web/package-lock.json",
+    "**/*.csproj"
+  ],
+  "qa": {
+    "services": [
+      {
+        "name": "api",
+        "cmd": "dotnet run --project src/SiteTrack.Api",
+        "readyUrl": "http://localhost:5080/api/dashboard"
+      },
+      {
+        "name": "web",
+        "cmd": "npm --prefix web start -- --port 4200",
+        "readyUrl": "http://localhost:4200/"
+      }
+    ],
+    "apiUrl": "http://localhost:5080",
+    "appUrl": "http://localhost:4200",
+    "startupTimeoutMs": 240000
+  }
 }
