@@ -4,6 +4,9 @@ const compactUsd = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   notation: 'compact',
+  // Both bounds explicit: currency defaults to 2 minimum decimals, and Node versions disagree on how
+  // that combines with compact notation ("$950K" vs "$950.0K").
+  minimumFractionDigits: 0,
   maximumFractionDigits: 1,
 });
 
