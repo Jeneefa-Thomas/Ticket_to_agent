@@ -34,6 +34,7 @@ const issue: Issue = {
   status: 'Open',
   createdAt: '2026-12-01T10:00:00Z',
   resolvedAt: null,
+  dueDate: null,
 };
 
 describe('ProjectDetailPage', () => {
@@ -49,12 +50,12 @@ describe('ProjectDetailPage', () => {
 
   afterEach(() => http.verify());
 
-  async function render() {
+  async function render(issues: Issue[] = [issue]) {
     const fixture = TestBed.createComponent(ProjectDetailPage);
     fixture.componentRef.setInput('id', 7);
     fixture.detectChanges();
     http.expectOne(`${API}/projects/7`).flush(project);
-    http.expectOne(`${API}/projects/7/issues`).flush([issue]);
+    http.expectOne(`${API}/projects/7/issues`).flush(issues);
     await fixture.whenStable();
     return fixture;
   }
@@ -86,12 +87,69 @@ describe('ProjectDetailPage', () => {
       location: 'Stair 2 · Level 5',
       trade: 'General',
       priority: 'Medium',
+      dueDate: null,
     });
     req.flush({ ...issue, id: 9, title: 'Exposed rebar at stair landing', priority: 'Medium', trade: 'General' });
     await fixture.whenStable();
 
     const titles = [...el.querySelectorAll('.issue-title')].map(e => e.textContent?.trim());
     expect(titles).toEqual(['Exposed rebar at stair landing', 'Steel beam connection bolts not torqued']);
+  });
+
+  it('AC1: sends the chosen due date when raising an issue', async () => {
+    const fixture = await render();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const set = (selector: string, value: string) => {
+      const input = el.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    set('input[formControlName="title"]', 'Missing fire caulk');
+    set('input[formControlName="location"]', 'Level 2');
+    set('input[formControlName="dueDate"]', '2030-01-15');
+    el.querySelector<HTMLFormElement>('.issue-form')!.dispatchEvent(new Event('submit'));
+
+    const req = http.expectOne(`${API}/projects/7/issues`);
+    expect(req.request.body.dueDate).toBe('2030-01-15');
+    req.flush({ ...issue, id: 10, dueDate: '2030-01-15' });
+  });
+
+  it('AC1: keeps the due date when the status changes', async () => {
+    const dated = { ...issue, dueDate: '2030-01-15' };
+    const fixture = await render([dated]);
+    const el = fixture.nativeElement as HTMLElement;
+
+    const select = el.querySelector<HTMLSelectElement>('.status-select')!;
+    select.value = 'InProgress';
+    select.dispatchEvent(new Event('change'));
+
+    const req = http.expectOne(`${API}/issues/3`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body.dueDate).toBe('2030-01-15');
+    req.flush({ ...dated, status: 'InProgress' });
+  });
+
+  it('AC3: shows the due date and highlights overdue open issues in red', async () => {
+    const overdue: Issue = { ...issue, id: 4, title: 'Late fix', dueDate: '2020-01-02' };
+    const el = (await render([overdue])).nativeElement as HTMLElement;
+
+    const cell = el.querySelector('.issue-due')!;
+    expect(cell.textContent).toContain('Jan 2');
+    expect(cell.classList).toContain('text-danger');
+  });
+
+  it('AC3: does not highlight resolved, future or undated issues', async () => {
+    const resolved: Issue = { ...issue, id: 4, status: 'Resolved', dueDate: '2020-01-02' };
+    const future: Issue = { ...issue, id: 5, dueDate: '2099-01-02' };
+    const undated: Issue = { ...issue, id: 6, dueDate: null };
+    const el = (await render([resolved, future, undated])).nativeElement as HTMLElement;
+
+    const cells = [...el.querySelectorAll('.issue-due')];
+    expect(cells.length).toBe(3);
+    expect(cells.some(c => c.classList.contains('text-danger'))).toBe(false);
+    expect(cells[0].textContent).toContain('Jan 2');
+    expect(cells[2].textContent).toContain('—');
   });
 
   it('does not submit an issue without a title', async () => {

@@ -29,5 +29,8 @@ public class Issue
     /// <summary>UTC timestamp set by the server when the issue moves to Resolved.</summary>
     public DateTime? ResolvedAt { get; set; }
 
+    /// <summary>Optional date the fix is due (no time of day).</summary>
+    public DateOnly? DueDate { get; set; }
+
     public bool IsOpen => Status != IssueStatus.Resolved;
 }

@@ -1,4 +1,4 @@
-import { IssuePriority, IssueStatus, Project, ProjectStatus, Trade } from './models';
+import { Issue, IssuePriority, IssueStatus, Project, ProjectStatus, Trade } from './models';
 
 const compactUsd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -64,4 +64,9 @@ export function daysUntil(isoDate: string, today: Date = new Date()): number {
   const target = Date.UTC(y, m - 1, d);
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((target - start) / 86_400_000);
+}
+
+/** True when an issue is not resolved and its due date is before today. Issues without a due date are never overdue. */
+export function isOverdue(issue: Pick<Issue, 'status' | 'dueDate'>, today: Date = new Date()): boolean {
+  return issue.status !== 'Resolved' && issue.dueDate !== null && daysUntil(issue.dueDate, today) < 0;
 }
