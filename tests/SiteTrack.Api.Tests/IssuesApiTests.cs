@@ -145,6 +145,107 @@ public class IssuesApiTests(SiteTrackApiFactory factory) : IClassFixture<SiteTra
         Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
     }
 
+    [Fact]
+    public async Task AC1_CreateAndUpdate_WithDueDate_ReturnsItInIssueList()
+    {
+        var projectId = await ProjectIdAsync("Lakeside Logistics Hub");
+        var due = Today().AddDays(10);
+        var laterDue = Today().AddDays(20);
+
+        var withDate = await PostIssueAsync(projectId, new { title = "With due date", location = "Dock 1", dueDate = due.ToString("yyyy-MM-dd") });
+        var withoutDate = await PostIssueAsync(projectId, new { title = "Without due date", location = "Dock 2" });
+
+        Assert.Equal(HttpStatusCode.Created, withDate.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, withoutDate.StatusCode);
+        var created = await withDate.ReadAsync<IssueDto>();
+        var createdWithout = await withoutDate.ReadAsync<IssueDto>();
+        Assert.Equal(due, created.DueDate);
+        Assert.Null(createdWithout.DueDate);
+
+        var update = await _client.PutAsJsonAsync($"/api/issues/{createdWithout.Id}", new
+        {
+            title = createdWithout.Title,
+            location = createdWithout.Location,
+            trade = "General",
+            priority = "Medium",
+            status = "Open",
+            dueDate = laterDue.ToString("yyyy-MM-dd"),
+        });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        Assert.Equal(laterDue, (await update.ReadAsync<IssueDto>()).DueDate);
+
+        var list = await _client.GetAsync<List<IssueDto>>($"/api/projects/{projectId}/issues");
+        Assert.Equal(due, list.Single(i => i.Id == created.Id).DueDate);
+        Assert.Equal(laterDue, list.Single(i => i.Id == createdWithout.Id).DueDate);
+    }
+
+    [Fact]
+    public async Task AC1_Update_WithoutDueDate_StillBindsAndClearsIt()
+    {
+        var projectId = await ProjectIdAsync("Lakeside Logistics Hub");
+        var created = await (await PostIssueAsync(projectId, new { title = "Dated", location = "Dock 3", dueDate = Today().AddDays(3).ToString("yyyy-MM-dd") })).ReadAsync<IssueDto>();
+
+        var response = await _client.PutAsJsonAsync($"/api/issues/{created.Id}", new
+        {
+            title = created.Title,
+            location = created.Location,
+            trade = "General",
+            priority = "Medium",
+            status = "Open",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Null((await response.ReadAsync<IssueDto>()).DueDate);
+    }
+
+    [Fact]
+    public async Task AC2_PastDueDate_Returns400()
+    {
+        var projectId = await ProjectIdAsync("Lakeside Logistics Hub");
+
+        var response = await PostIssueAsync(projectId, new { title = "Late already", location = "Dock 4", dueDate = Today().AddDays(-1).ToString("yyyy-MM-dd") });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.ReadAsync<ValidationProblemDetails>();
+        Assert.Contains("DueDate", problem.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task AC2_TodayDueDate_Returns201()
+    {
+        var projectId = await ProjectIdAsync("Lakeside Logistics Hub");
+
+        var response = await PostIssueAsync(projectId, new { title = "Due today", location = "Dock 5", dueDate = Today().ToString("yyyy-MM-dd") });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(Today(), (await response.ReadAsync<IssueDto>()).DueDate);
+    }
+
+    [Fact]
+    public async Task AC2_Update_WithPastDueDate_IsAllowed()
+    {
+        var projectId = await ProjectIdAsync("Lakeside Logistics Hub");
+        var created = await (await PostIssueAsync(projectId, new { title = "Will go overdue", location = "Dock 6" })).ReadAsync<IssueDto>();
+
+        var response = await _client.PutAsJsonAsync($"/api/issues/{created.Id}", new
+        {
+            title = created.Title,
+            location = created.Location,
+            trade = "General",
+            priority = "Medium",
+            status = "Open",
+            dueDate = Today().AddDays(-5).ToString("yyyy-MM-dd"),
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(Today().AddDays(-5), (await response.ReadAsync<IssueDto>()).DueDate);
+    }
+
+    private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    private Task<HttpResponseMessage> PostIssueAsync(int projectId, object body) =>
+        _client.PostAsJsonAsync($"/api/projects/{projectId}/issues", body);
+
     private async Task<int> ProjectIdAsync(string name)
     {
         var projects = await _client.GetAsync<List<ProjectDto>>("/api/projects");

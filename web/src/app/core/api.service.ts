@@ -39,8 +39,8 @@ export class ApiService {
   }
 
   setIssueStatus(issue: Issue, status: IssueStatus): Observable<Issue> {
-    const { title, location, trade, priority } = issue;
-    return this.http.put<Issue>(`${this.base}/issues/${issue.id}`, { title, location, trade, priority, status });
+    const { title, location, trade, priority, dueDate } = issue;
+    return this.http.put<Issue>(`${this.base}/issues/${issue.id}`, { title, location, trade, priority, status, dueDate });
   }
 
   deleteIssue(id: number): Observable<void> {

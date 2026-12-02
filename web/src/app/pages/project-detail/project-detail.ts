@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, numberAttribute, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,6 +12,7 @@ import {
   budgetUsedPercent,
   daysUntil,
   isOverBudgetPace,
+  isOverdue,
   money,
 } from '../../core/format';
 import { ISSUE_PRIORITIES, ISSUE_STATUSES, Issue, IssuePriority, IssueStatus, Project, TRADES, Trade } from '../../core/models';
@@ -34,6 +36,7 @@ export class ProjectDetailPage implements OnInit {
   protected readonly priorities = ISSUE_PRIORITIES;
   protected readonly statuses = ISSUE_STATUSES;
   protected readonly money = money;
+  protected readonly isOverdue = isOverdue;
   protected readonly projectStatusLabel = PROJECT_STATUS_LABELS;
   protected readonly statusLabel = ISSUE_STATUS_LABELS;
   protected readonly priorityLabel = PRIORITY_LABELS;
@@ -52,6 +55,7 @@ export class ProjectDetailPage implements OnInit {
     location: ['', [Validators.required, Validators.maxLength(100)]],
     trade: ['General' as Trade],
     priority: ['Medium' as IssuePriority],
+    dueDate: [''],
   });
 
   ngOnInit(): void {
@@ -65,13 +69,15 @@ export class ProjectDetailPage implements OnInit {
       this.issueForm.markAllAsTouched();
       return;
     }
-    this.api.createIssue(this.id(), this.issueForm.getRawValue()).subscribe({
+    const { dueDate, ...rest } = this.issueForm.getRawValue();
+    this.api.createIssue(this.id(), { ...rest, dueDate: dueDate || null }).subscribe({
       next: issue => {
         this.issues.update(list => [issue, ...list]);
         this.issueForm.reset();
         this.error.set(null);
       },
-      error: () => this.error.set('Could not raise the issue.'),
+      error: (err: HttpErrorResponse) =>
+        this.error.set(err.error?.errors?.DueDate?.[0] ?? 'Could not raise the issue.'),
     });
   }
 

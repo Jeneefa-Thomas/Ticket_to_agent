@@ -1,4 +1,4 @@
-import { budgetUsedPercent, daysUntil, isOverBudgetPace, money } from './format';
+import { budgetUsedPercent, daysUntil, isOverBudgetPace, isOverdue, money } from './format';
 
 describe('format helpers', () => {
   it('formats money compactly', () => {
@@ -21,5 +21,15 @@ describe('format helpers', () => {
     const today = new Date(2026, 11, 2);
     expect(daysUntil('2026-12-12', today)).toBe(10);
     expect(daysUntil('2026-11-30', today)).toBe(-2);
+  });
+
+  it('AC3: an issue is overdue only when open and due before today', () => {
+    const today = new Date(2026, 11, 2);
+    expect(isOverdue({ status: 'Open', dueDate: '2026-12-01' }, today)).toBe(true);
+    expect(isOverdue({ status: 'InProgress', dueDate: '2026-11-01' }, today)).toBe(true);
+    expect(isOverdue({ status: 'Open', dueDate: '2026-12-02' }, today)).toBe(false);
+    expect(isOverdue({ status: 'Open', dueDate: '2026-12-03' }, today)).toBe(false);
+    expect(isOverdue({ status: 'Open', dueDate: null }, today)).toBe(false);
+    expect(isOverdue({ status: 'Resolved', dueDate: '2026-11-01' }, today)).toBe(false);
   });
 });

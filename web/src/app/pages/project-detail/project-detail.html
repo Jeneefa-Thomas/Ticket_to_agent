@@ -70,6 +70,7 @@
           <option [value]="pr">{{ priorityLabel[pr] }}</option>
         }
       </select>
+      <input type="date" formControlName="dueDate" aria-label="Due date" />
       <button type="submit" class="btn btn-primary">Raise issue</button>
     </form>
 
@@ -81,6 +82,7 @@
             <th>Issue</th>
             <th>Trade</th>
             <th>Raised</th>
+            <th>Due</th>
             <th>Status</th>
             <th><span class="sr-only">Actions</span></th>
           </tr>
@@ -95,6 +97,16 @@
               </td>
               <td>{{ tradeLabel[issue.trade] }}</td>
               <td class="muted">{{ issue.createdAt | date: 'MMM d' }}</td>
+              <td [class.text-danger]="isOverdue(issue)" [class.muted]="!isOverdue(issue)">
+                @if (issue.dueDate) {
+                  {{ issue.dueDate | date: 'MMM d' }}
+                  @if (isOverdue(issue)) {
+                    <span class="small">(overdue)</span>
+                  }
+                } @else {
+                  —
+                }
+              </td>
               <td>
                 <select
                   class="status-select"
@@ -113,7 +125,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="muted">No issues raised. Nice work.</td></tr>
+            <tr><td colspan="7"class="muted">No issues raised. Nice work.</td></tr>
           }
         </tbody>
       </table>
