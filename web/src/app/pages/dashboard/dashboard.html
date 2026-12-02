@@ -1,0 +1,97 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Portfolio overview</p>
+    <h1>Dashboard</h1>
+  </div>
+  <p class="muted">{{ today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) }}</p>
+</header>
+
+@if (error()) {
+  <p class="alert" role="alert">{{ error() }}</p>
+}
+
+@if (summary(); as s) {
+  <section class="kpis" aria-label="Key figures">
+    <article class="card kpi">
+      <p class="kpi-label">Active projects</p>
+      <p class="kpi-value">{{ s.activeProjects }}</p>
+      <p class="kpi-note">{{ s.totalProjects }} in portfolio</p>
+    </article>
+    <article class="card kpi">
+      <p class="kpi-label">Portfolio budget</p>
+      <p class="kpi-value">{{ money(s.totalBudget) }}</p>
+      <p class="kpi-note">{{ money(s.totalSpent) }} spent to date</p>
+    </article>
+    <article class="card kpi">
+      <p class="kpi-label">Budget used</p>
+      <p class="kpi-value">{{ portfolioUsed() }}%</p>
+      <div class="bar" role="presentation"><span [style.width.%]="portfolioUsed()"></span></div>
+    </article>
+    <article class="card kpi" [class.kpi-alert]="s.criticalIssues > 0">
+      <p class="kpi-label">Open issues</p>
+      <p class="kpi-value">{{ s.openIssues }}</p>
+      <p class="kpi-note">
+        @if (s.criticalIssues > 0) {
+          <span class="text-danger">{{ s.criticalIssues }} critical</span>
+        } @else {
+          None critical
+        }
+      </p>
+    </article>
+  </section>
+
+  <div class="dash-grid">
+    <section aria-labelledby="live-heading">
+      <div class="section-head">
+        <h2 id="live-heading">Projects on site</h2>
+        <a routerLink="/projects" class="link">View all</a>
+      </div>
+      <div class="project-cards">
+        @for (p of liveProjects(); track p.id) {
+          <a class="card project-card" [routerLink]="['/projects', p.id]">
+            <div class="project-card-top">
+              <span class="code">{{ p.code }}</span>
+              <span class="chip" [attr.data-status]="p.status">{{ statusLabel[p.status] }}</span>
+            </div>
+            <h3>{{ p.name }}</h3>
+            <p class="muted small">{{ p.client }} · {{ p.location }}</p>
+
+            <div class="meter">
+              <div class="meter-row"><span>Progress</span><strong>{{ p.progressPercent }}%</strong></div>
+              <div class="bar"><span [style.width.%]="p.progressPercent"></span></div>
+            </div>
+            <div class="meter">
+              <div class="meter-row">
+                <span>Budget used</span>
+                <strong [class.text-danger]="overPace(p)">{{ budgetUsed(p) }}%</strong>
+              </div>
+              <div class="bar" [class.bar-danger]="overPace(p)"><span [style.width.%]="budgetUsed(p)"></span></div>
+            </div>
+
+            <div class="project-card-foot">
+              <span>{{ money(p.spent) }} of {{ money(p.budget) }}</span>
+              @if (p.openIssues > 0) {
+                <span class="issues-pill" [class.has-critical]="p.criticalIssues > 0">{{ p.openIssues }} open</span>
+              }
+            </div>
+          </a>
+        }
+      </div>
+    </section>
+
+    <section class="card trades" aria-labelledby="trade-heading">
+      <h2 id="trade-heading">Open issues by trade</h2>
+      <ul class="trade-bars">
+        @for (t of s.openIssuesByTrade; track t.trade) {
+          <li>
+            <span class="trade-name">{{ tradeLabel[t.trade] }}</span>
+            <span class="trade-bar"><span [style.width.%]="(t.open / maxTradeCount()) * 100"></span></span>
+            <span class="trade-count">{{ t.open }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+} @else if (!error()) {
+  <p class="muted">Loading dashboard…</p>
+}

@@ -1,0 +1,23 @@
+{
+  "setup": ["dotnet restore", "npm --prefix web ci"],
+  "gates": [
+    { "name": "api-format", "cmd": "dotnet format --verify-no-changes --no-restore" },
+    { "name": "api-build", "cmd": "dotnet build --no-restore -warnaserror" },
+    { "name": "api-test", "cmd": "dotnet test --no-build" },
+    { "name": "web-lint", "cmd": "npm --prefix web run lint" },
+    { "name": "web-build", "cmd": "npm --prefix web run build" },
+    { "name": "web-test", "cmd": "npm --prefix web run test:ci" }
+  ],
+  "allowedBash": [
+    "dotnet build *",
+    "dotnet test *",
+    "dotnet format *",
+    "npm --prefix web run *",
+    "npx ng generate *",
+    "git diff *",
+    "git status",
+    "git log *"
+  ],
+  "testPathPatterns": ["tests/**", "**/*Tests.cs", "**/*.spec.ts"],
+  "protectedPaths": [".github/**", "nuget.config", "web/package.json", "web/package-lock.json", "**/*.csproj"]
+}

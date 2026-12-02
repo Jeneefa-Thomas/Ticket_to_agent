@@ -1,0 +1,30 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a routerLink="/" class="brand" aria-label="SiteTrack home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="var(--accent)" />
+        <path d="M7 21a9 9 0 0 1 18 0" fill="none" stroke="var(--sidebar)" stroke-width="2.5" />
+        <path d="M14 12.5V10h4v2.5" fill="none" stroke="var(--sidebar)" stroke-width="2.5" />
+        <rect x="5" y="21" width="22" height="3" rx="1.5" fill="var(--sidebar)" />
+      </svg>
+      <span class="brand-name">SiteTrack</span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h7V4H4zm9 7h7V11h-7zM4 20h7v-5H4zm9-16v5h7V4z" /></svg>
+        Dashboard
+      </a>
+      <a routerLink="/projects" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l6-4 6 4v12h-4v-6H7v6zm14 0V7h4v14z" /></svg>
+        Projects
+      </a>
+    </nav>
+
+    <p class="sidebar-foot">Construction project &amp; punch-list tracking</p>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

@@ -1,0 +1,124 @@
+<a routerLink="/projects" class="back-link">← All projects</a>
+
+@if (error()) {
+  <p class="alert" role="alert">{{ error() }}</p>
+}
+
+@if (project(); as p) {
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ p.code }}</p>
+      <h1>{{ p.name }}</h1>
+      <p class="muted">{{ p.client }} · {{ p.location }} · PM {{ p.manager }}</p>
+    </div>
+    <span class="chip chip-lg" [attr.data-status]="p.status">{{ projectStatusLabel[p.status] }}</span>
+  </header>
+
+  <section class="kpis" aria-label="Project figures">
+    <article class="card kpi">
+      <p class="kpi-label">Progress</p>
+      <p class="kpi-value">{{ p.progressPercent }}%</p>
+      <div class="bar"><span [style.width.%]="p.progressPercent"></span></div>
+    </article>
+    <article class="card kpi">
+      <p class="kpi-label">Budget used</p>
+      <p class="kpi-value" [class.text-danger]="overPace()">{{ budgetUsed() }}%</p>
+      <p class="kpi-note">{{ money(p.spent) }} of {{ money(p.budget) }}</p>
+    </article>
+    <article class="card kpi">
+      <p class="kpi-label">Schedule</p>
+      <p class="kpi-value">
+        @if (p.status === 'Completed') {
+          Done
+        } @else if (daysLeft() >= 0) {
+          {{ daysLeft() }}<span class="kpi-unit"> days left</span>
+        } @else {
+          <span class="text-danger">{{ -daysLeft() }}<span class="kpi-unit"> days late</span></span>
+        }
+      </p>
+      <p class="kpi-note">{{ p.startDate | date: 'MMM y' }} → {{ p.targetCompletion | date: 'MMM d, y' }}</p>
+    </article>
+    <article class="card kpi" [class.kpi-alert]="criticalCount() > 0">
+      <p class="kpi-label">Open issues</p>
+      <p class="kpi-value">{{ openCount() }}</p>
+      <p class="kpi-note">
+        @if (criticalCount() > 0) {
+          <span class="text-danger">{{ criticalCount() }} critical</span>
+        } @else {
+          None critical
+        }
+      </p>
+    </article>
+  </section>
+
+  <section aria-labelledby="punch-heading">
+    <div class="section-head">
+      <h2 id="punch-heading">Punch list &amp; site issues</h2>
+      <span class="muted small">{{ issues().length }} total</span>
+    </div>
+
+    <form class="card issue-form" [formGroup]="issueForm" (ngSubmit)="addIssue()" aria-label="Raise an issue">
+      <input formControlName="title" placeholder="What's wrong? e.g. Missing fire caulk at penetration" aria-label="Issue title" />
+      <input formControlName="location" placeholder="Where? e.g. Level 2 · Grid B3" aria-label="Issue location" />
+      <select formControlName="trade" aria-label="Trade">
+        @for (t of trades; track t) {
+          <option [value]="t">{{ tradeLabel[t] }}</option>
+        }
+      </select>
+      <select formControlName="priority" aria-label="Priority">
+        @for (pr of priorities; track pr) {
+          <option [value]="pr">{{ priorityLabel[pr] }}</option>
+        }
+      </select>
+      <button type="submit" class="btn btn-primary">Raise issue</button>
+    </form>
+
+    <div class="card table-card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Priority</th>
+            <th>Issue</th>
+            <th>Trade</th>
+            <th>Raised</th>
+            <th>Status</th>
+            <th><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (issue of issues(); track issue.id) {
+            <tr [class.row-resolved]="issue.status === 'Resolved'">
+              <td><span class="priority" [attr.data-priority]="issue.priority">{{ priorityLabel[issue.priority] }}</span></td>
+              <td>
+                <div class="issue-title">{{ issue.title }}</div>
+                <div class="muted small">📍 {{ issue.location }}</div>
+              </td>
+              <td>{{ tradeLabel[issue.trade] }}</td>
+              <td class="muted">{{ issue.createdAt | date: 'MMM d' }}</td>
+              <td>
+                <select
+                  class="status-select"
+                  [attr.data-status]="issue.status"
+                  [value]="issue.status"
+                  (change)="changeStatus(issue, $any($event.target).value)"
+                  [attr.aria-label]="'Status of ' + issue.title"
+                >
+                  @for (s of statuses; track s) {
+                    <option [value]="s">{{ statusLabel[s] }}</option>
+                  }
+                </select>
+              </td>
+              <td class="num">
+                <button type="button" class="icon-btn" (click)="remove(issue)" [attr.aria-label]="'Delete ' + issue.title">✕</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="muted">No issues raised. Nice work.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else if (!error()) {
+  <p class="muted">Loading project…</p>
+}

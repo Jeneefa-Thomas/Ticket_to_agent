@@ -1,0 +1,79 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Portfolio</p>
+    <h1>Projects</h1>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
+    {{ showForm() ? 'Cancel' : '+ New project' }}
+  </button>
+</header>
+
+@if (error()) {
+  <p class="alert" role="alert">{{ error() }}</p>
+}
+
+@if (showForm()) {
+  <form class="card form-grid" [formGroup]="form" (ngSubmit)="create()" aria-label="New project">
+    <label>Project name <input formControlName="name" placeholder="e.g. Riverside Parking Structure" /></label>
+    <label>Client <input formControlName="client" placeholder="e.g. Riverside Transit" /></label>
+    <label>Location <input formControlName="location" placeholder="City, State" /></label>
+    <label>Project manager <input formControlName="manager" /></label>
+    <label>Start date <input type="date" formControlName="startDate" /></label>
+    <label>Target completion <input type="date" formControlName="targetCompletion" /></label>
+    <label>Budget (USD) <input type="number" min="0" step="100000" formControlName="budget" /></label>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create project' }}</button>
+    </div>
+  </form>
+}
+
+@if (loading()) {
+  <p class="muted">Loading projects…</p>
+} @else {
+  <div class="card table-card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Location</th>
+          <th>Manager</th>
+          <th>Status</th>
+          <th class="col-progress">Progress</th>
+          <th class="num">Budget</th>
+          <th class="num">Used</th>
+          <th class="num">Open issues</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of projects(); track p.id) {
+          <tr>
+            <td>
+              <a class="row-link" [routerLink]="['/projects', p.id]">{{ p.name }}</a>
+              <div class="muted small">{{ p.code }} · {{ p.client }}</div>
+            </td>
+            <td>{{ p.location }}</td>
+            <td>{{ p.manager }}</td>
+            <td><span class="chip" [attr.data-status]="p.status">{{ statusLabel[p.status] }}</span></td>
+            <td class="col-progress">
+              <div class="inline-meter">
+                <div class="bar"><span [style.width.%]="p.progressPercent"></span></div>
+                <span>{{ p.progressPercent }}%</span>
+              </div>
+            </td>
+            <td class="num">{{ money(p.budget) }}</td>
+            <td class="num" [class.text-danger]="overPace(p)">{{ budgetUsed(p) }}%</td>
+            <td class="num">
+              @if (p.openIssues > 0) {
+                <span class="issues-pill" [class.has-critical]="p.criticalIssues > 0">{{ p.openIssues }}</span>
+              } @else {
+                <span class="muted">—</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="muted">No projects yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -1,0 +1,4 @@
+# Normalize line endings so dotnet format and CI (ubuntu) see the same files on every OS.
+* text=auto eol=lf
+*.ico binary
+*.png binary
