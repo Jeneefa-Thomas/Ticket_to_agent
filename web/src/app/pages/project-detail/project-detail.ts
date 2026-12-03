@@ -11,6 +11,7 @@ import {
   budgetUsedPercent,
   daysUntil,
   isOverBudgetPace,
+  isOverdue,
   money,
 } from '../../core/format';
 import { ISSUE_PRIORITIES, ISSUE_STATUSES, Issue, IssuePriority, IssueStatus, Project, TRADES, Trade } from '../../core/models';
@@ -34,6 +35,7 @@ export class ProjectDetailPage implements OnInit {
   protected readonly priorities = ISSUE_PRIORITIES;
   protected readonly statuses = ISSUE_STATUSES;
   protected readonly money = money;
+  protected readonly isOverdue = isOverdue;
   protected readonly projectStatusLabel = PROJECT_STATUS_LABELS;
   protected readonly statusLabel = ISSUE_STATUS_LABELS;
   protected readonly priorityLabel = PRIORITY_LABELS;
@@ -52,6 +54,7 @@ export class ProjectDetailPage implements OnInit {
     location: ['', [Validators.required, Validators.maxLength(100)]],
     trade: ['General' as Trade],
     priority: ['Medium' as IssuePriority],
+    dueDate: [''],
   });
 
   ngOnInit(): void {
@@ -65,7 +68,8 @@ export class ProjectDetailPage implements OnInit {
       this.issueForm.markAllAsTouched();
       return;
     }
-    this.api.createIssue(this.id(), this.issueForm.getRawValue()).subscribe({
+    const { dueDate, ...rest } = this.issueForm.getRawValue();
+    this.api.createIssue(this.id(), dueDate ? { ...rest, dueDate } : rest).subscribe({
       next: issue => {
         this.issues.update(list => [issue, ...list]);
         this.issueForm.reset();
