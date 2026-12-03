@@ -626,7 +626,7 @@ input.ng-touched.ng-invalid {
 
 .issue-form {
   display: grid;
-  grid-template-columns: 2fr 1.3fr 1fr 0.8fr auto;
+  grid-template-columns: 2fr 1.3fr 1fr 0.8fr 1fr auto;
   gap: 10px;
   margin-bottom: 14px;
   padding: 14px;

@@ -17,13 +17,14 @@ public static class SeedData
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var today = DateOnly.FromDateTime(now);
 
-        Issue Raised(string title, string location, Trade trade, IssuePriority priority, IssueStatus status, int daysAgo) => new()
+        Issue Raised(string title, string location, Trade trade, IssuePriority priority, IssueStatus status, int daysAgo, int? dueInDays = null) => new()
         {
             Title = title,
             Location = location,
             Trade = trade,
             Priority = priority,
             Status = status,
+            DueDate = dueInDays is { } days ? today.AddDays(days) : null,
             CreatedAt = now.AddDays(-daysAgo),
             ResolvedAt = status == IssueStatus.Resolved ? now.AddDays(-daysAgo / 2) : null,
         };
@@ -43,9 +44,9 @@ public static class SeedData
                 ProgressPercent = 62,
                 Issues =
                 [
-                    Raised("Fire damper missing at duct penetration", "Level 2 · Corridor B", Trade.Hvac, IssuePriority.Critical, IssueStatus.Open, 3),
-                    Raised("Honeycombing on shear wall pour", "Level 1 · Grid D2", Trade.Concrete, IssuePriority.High, IssueStatus.InProgress, 9),
-                    Raised("Panel schedule labels missing", "Level 3 · Electrical room", Trade.Electrical, IssuePriority.Medium, IssueStatus.Open, 5),
+                    Raised("Fire damper missing at duct penetration", "Level 2 · Corridor B", Trade.Hvac, IssuePriority.Critical, IssueStatus.Open, 3, dueInDays: -1),
+                    Raised("Honeycombing on shear wall pour", "Level 1 · Grid D2", Trade.Concrete, IssuePriority.High, IssueStatus.InProgress, 9, dueInDays: 5),
+                    Raised("Panel schedule labels missing", "Level 3 · Electrical room", Trade.Electrical, IssuePriority.Medium, IssueStatus.Open, 5, dueInDays: 10),
                     Raised("Drywall crack above door frame", "Level 4 · Room 412", Trade.Finishes, IssuePriority.Low, IssueStatus.Resolved, 20),
                 ],
             },
@@ -64,7 +65,7 @@ public static class SeedData
                 Issues =
                 [
                     Raised("Steel beam connection bolts not torqued", "Level 9 · Grid F7", Trade.Steel, IssuePriority.Critical, IssueStatus.Open, 1),
-                    Raised("Sleeve missing for riser pipe", "Level 6 · Core", Trade.Plumbing, IssuePriority.High, IssueStatus.Open, 4),
+                    Raised("Sleeve missing for riser pipe", "Level 6 · Core", Trade.Plumbing, IssuePriority.High, IssueStatus.Open, 4, dueInDays: -2),
                     Raised("Guardrail gap at slab edge", "Level 10 · East edge", Trade.General, IssuePriority.Critical, IssueStatus.Resolved, 12),
                 ],
             },

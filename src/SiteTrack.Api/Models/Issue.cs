@@ -23,6 +23,9 @@ public class Issue
 
     public IssueStatus Status { get; set; } = IssueStatus.Open;
 
+    /// <summary>Optional date by which the fix is due.</summary>
+    public DateOnly? DueDate { get; set; }
+
     /// <summary>UTC timestamp set by the server when the issue is raised.</summary>
     public DateTime CreatedAt { get; set; }
 
