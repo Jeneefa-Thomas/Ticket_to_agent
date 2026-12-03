@@ -64,6 +64,7 @@ public class IssueService(SiteTrackDbContext db, TimeProvider timeProvider) : II
             Priority = request.Priority,
             Status = IssueStatus.Open,
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
+            DueDate = request.DueDate,
         };
 
         db.Issues.Add(issue);
@@ -93,6 +94,7 @@ public class IssueService(SiteTrackDbContext db, TimeProvider timeProvider) : II
         issue.Trade = request.Trade;
         issue.Priority = request.Priority;
         issue.Status = request.Status;
+        issue.DueDate = request.DueDate;
         await db.SaveChangesAsync(cancellationToken);
         return IssueDto.FromEntity(issue);
     }

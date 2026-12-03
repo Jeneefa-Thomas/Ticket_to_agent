@@ -70,6 +70,7 @@
           <option [value]="pr">{{ priorityLabel[pr] }}</option>
         }
       </select>
+      <input type="date" formControlName="dueDate" aria-label="Due date" />
       <button type="submit" class="btn btn-primary">Raise issue</button>
     </form>
 
@@ -81,13 +82,14 @@
             <th>Issue</th>
             <th>Trade</th>
             <th>Raised</th>
+            <th>Due</th>
             <th>Status</th>
             <th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
           @for (issue of issues(); track issue.id) {
-            <tr [class.row-resolved]="issue.status === 'Resolved'">
+            <tr [class.row-resolved]="issue.status === 'Resolved'" [class.text-danger]="isOverdue(issue)">
               <td><span class="priority" [attr.data-priority]="issue.priority">{{ priorityLabel[issue.priority] }}</span></td>
               <td>
                 <div class="issue-title">{{ issue.title }}</div>
@@ -95,6 +97,16 @@
               </td>
               <td>{{ tradeLabel[issue.trade] }}</td>
               <td class="muted">{{ issue.createdAt | date: 'MMM d' }}</td>
+              <td class="due" [class.muted]="!isOverdue(issue)" [class.text-danger]="isOverdue(issue)">
+                @if (issue.dueDate) {
+                  {{ issue.dueDate | date: 'MMM d, y' }}
+                  @if (isOverdue(issue)) {
+                    <span class="small">(overdue)</span>
+                  }
+                } @else {
+                  —
+                }
+              </td>
               <td>
                 <select
                   class="status-select"
@@ -113,7 +125,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="muted">No issues raised. Nice work.</td></tr>
+            <tr><td colspan="7" class="muted">No issues raised. Nice work.</td></tr>
           }
         </tbody>
       </table>
