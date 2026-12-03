@@ -46,6 +46,8 @@ export interface Issue {
   status: IssueStatus;
   createdAt: string;
   resolvedAt: string | null;
+  /** ISO date, e.g. "2026-12-31", or null when no due date is set. */
+  dueDate: string | null;
 }
 
 export interface NewIssue {
@@ -53,6 +55,8 @@ export interface NewIssue {
   location: string;
   trade: Trade;
   priority: IssuePriority;
+  /** ISO date; omit or null for no due date. */
+  dueDate?: string | null;
 }
 
 export interface Dashboard {

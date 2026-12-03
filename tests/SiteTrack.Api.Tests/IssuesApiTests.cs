@@ -145,6 +145,76 @@ public class IssuesApiTests(SiteTrackApiFactory factory) : IClassFixture<SiteTra
         Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
     }
 
+    [Fact]
+    public async Task AC1_CreateAndUpdate_WithDueDate_ReturnsItInIssueList()
+    {
+        var projectId = await ProjectIdAsync("Lakeside Logistics Hub");
+        var due = Today().AddDays(10);
+        var newDue = Today().AddDays(20);
+
+        var withDue = await PostIssueAsync(projectId, new { title = "AC1 with due date", location = "Dock 1", dueDate = due.ToString("yyyy-MM-dd") });
+        var withoutDue = await PostIssueAsync(projectId, new { title = "AC1 without due date", location = "Dock 2" });
+
+        Assert.Equal(due, (await withDue.ReadAsync<IssueDto>()).DueDate);
+        Assert.Null((await withoutDue.ReadAsync<IssueDto>()).DueDate);
+
+        var listed = await _client.GetAsync<List<IssueDto>>($"/api/projects/{projectId}/issues");
+        Assert.Equal(due, listed.Single(i => i.Title == "AC1 with due date").DueDate);
+        Assert.Null(listed.Single(i => i.Title == "AC1 without due date").DueDate);
+
+        var target = listed.Single(i => i.Title == "AC1 without due date");
+        var updated = await (await _client.PutAsJsonAsync($"/api/issues/{target.Id}", new
+        {
+            title = target.Title,
+            location = target.Location,
+            trade = "General",
+            priority = "Medium",
+            status = "Open",
+            dueDate = newDue.ToString("yyyy-MM-dd"),
+        })).ReadAsync<IssueDto>();
+        Assert.Equal(newDue, updated.DueDate);
+
+        listed = await _client.GetAsync<List<IssueDto>>($"/api/projects/{projectId}/issues");
+        Assert.Equal(newDue, listed.Single(i => i.Id == target.Id).DueDate);
+    }
+
+    [Fact]
+    public async Task AC2_PastDueDate_OnCreate_Returns400()
+    {
+        var projectId = await ProjectIdAsync("Westgate Office Tower");
+
+        var response = await PostIssueAsync(projectId, new
+        {
+            title = "Late already",
+            location = "Roof",
+            dueDate = Today().AddDays(-1).ToString("yyyy-MM-dd"),
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.ReadAsync<ValidationProblemDetails>();
+        Assert.Contains("DueDate", problem.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task AC2_TodayDueDate_OnCreate_Returns201()
+    {
+        var projectId = await ProjectIdAsync("Westgate Office Tower");
+
+        var response = await PostIssueAsync(projectId, new
+        {
+            title = "Due today",
+            location = "Roof",
+            dueDate = Today().ToString("yyyy-MM-dd"),
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    private Task<HttpResponseMessage> PostIssueAsync(int projectId, object body) =>
+        _client.PostAsJsonAsync($"/api/projects/{projectId}/issues", body);
+
     private async Task<int> ProjectIdAsync(string name)
     {
         var projects = await _client.GetAsync<List<ProjectDto>>("/api/projects");
